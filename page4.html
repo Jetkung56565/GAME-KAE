@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>KAE ULTRA FINAL</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,sans-serif;}
+
+body{
+background:linear-gradient(135deg,#0f0c29,#302b63,#24243e);
+color:white;
+min-height:100vh;
+overflow:hidden;
+display:flex;
+flex-direction:column;
+align-items:center;
+}
+
+/* HEADER */
+.header-left{
+position:absolute;
+top:20px;
+left:25px;
+font-size:14px;
+opacity:0.9;
+}
+
+.header-right{
+position:absolute;
+top:20px;
+right:25px;
+display:flex;
+gap:12px;
+align-items:center;
+}
+
+.glass{
+background:rgba(255,255,255,0.08);
+padding:8px 14px;
+border-radius:20px;
+backdrop-filter:blur(20px);
+}
+
+button{
+padding:6px 14px;
+border:none;
+border-radius:20px;
+cursor:pointer;
+font-weight:bold;
+background:linear-gradient(135deg,#00f5ff,#ff00ff);
+color:white;
+transition:0.3s;
+}
+
+button:hover{transform:scale(1.1);}
+button:disabled{opacity:0.5;cursor:not-allowed;}
+
+#gameArea{
+width:420px;
+height:500px;
+margin-top:120px;
+border-radius:30px;
+background:rgba(255,255,255,0.06);
+backdrop-filter:blur(25px);
+box-shadow:0 30px 80px rgba(0,0,0,0.8);
+position:relative;
+overflow:hidden;
+}
+
+.ball{
+width:110px;
+height:110px;
+display:flex;
+justify-content:center;
+align-items:center;
+font-size:32px;
+font-weight:900;
+letter-spacing:6px;
+background:linear-gradient(135deg,#ff512f,#dd2476);
+border-radius:35px;
+position:absolute;
+cursor:pointer;
+color:white;
+transition:0.15s;
+animation:pulse 1.5s infinite alternate;
+}
+
+.ball:active{
+transform:scale(0.7) rotate(15deg);
+}
+
+@keyframes pulse{
+from{box-shadow:0 0 20px #ff512f;}
+to{box-shadow:0 0 50px #dd2476;}
+}
+
+.info{
+margin-top:25px;
+display:flex;
+gap:30px;
+font-size:18px;
+}
+
+.bet-ui{
+margin-top:15px;
+display:flex;
+gap:10px;
+}
+
+input,select{
+padding:8px;
+border-radius:10px;
+border:none;
+width:100%;
+margin-bottom:10px;
+}
+
+.modal{
+position:fixed;
+inset:0;
+background:rgba(0,0,0,0.8);
+display:none;
+justify-content:center;
+align-items:center;
+z-index:1000;
+}
+
+.modal-box{
+background:rgba(255,255,255,0.08);
+padding:30px;
+border-radius:25px;
+width:320px;
+text-align:center;
+backdrop-filter:blur(30px);
+}
+
+.spinner{
+border:4px solid rgba(255,255,255,0.2);
+border-top:4px solid white;
+border-radius:50%;
+width:35px;
+height:35px;
+animation:spin 1s linear infinite;
+margin:15px auto;
+display:none;
+}
+
+@keyframes spin{
+from{transform:rotate(0deg);}
+to{transform:rotate(360deg);}
+}
+
+.loading-screen{
+position:absolute;
+inset:0;
+background:rgba(0,0,0,0.85);
+display:none;
+justify-content:center;
+align-items:center;
+font-size:22px;
+}
+</style>
+</head>
+<body>
+
+<div class="header-left">
+📧 <span id="userEmail"></span>
+</div>
+
+<div class="header-right">
+<div class="glass">💰 $<span id="balance">0</span></div>
+<div class="glass">💎 VIP <span id="vip">1</span></div>
+<button onclick="openModal('deposit')">Deposit</button>
+<button onclick="openModal('withdraw')">Withdraw</button>
+<button onclick="goHome()">🏠</button>
+</div>
+
+<h2 style="margin-top:70px;">🔥 KAE ULTRA GAME</h2>
+
+<div id="gameArea">
+<div class="loading-screen" id="gameLoading">⏳ Starting...</div>
+<div class="ball" id="ball">KAE</div>
+</div>
+
+<div class="info">
+<div>Score: <span id="score">0</span></div>
+<div>Time: <span id="time">10</span></div>
+</div>
+
+<div class="bet-ui">
+<input type="number" id="betAmount" placeholder="Bet Amount">
+<button id="betBtn" onclick="startGame()">Bet</button>
+</div>
+
+<!-- Modal -->
+<div class="modal" id="modal">
+<div class="modal-box">
+<h3 id="modalTitle">Deposit</h3>
+
+<select id="bankSelect">
+<option value="">-- Select Bank --</option>
+<option>Bangkok Bank (BBL)</option>
+<option>Kasikorn Bank (KBank)</option>
+<option>Siam Commercial Bank (SCB)</option>
+<option>Krungsri (BAY)</option>
+<option>Krungthai Bank (KTB)</option>
+<option>TMBThanachart Bank (TTB)</option>
+<option>Government Savings Bank (GSB)</option>
+<option>BAAC</option>
+<option>Islamic Bank of Thailand</option>
+<option>CIMB Thai</option>
+<option>UOB Thailand</option>
+<option>Land & Houses Bank</option>
+<option>ICBC Thailand</option>
+<option>Standard Chartered</option>
+<option>HSBC Thailand</option>
+</select>
+
+<input type="number" id="paymentAmount" placeholder="Amount">
+
+<div class="spinner" id="spinner"></div>
+
+<button onclick="confirmPayment()">Confirm</button>
+<button onclick="closeModal()">Cancel</button>
+
+</div>
+</div>
+
+<script>
+
+if(!localStorage.getItem("userEmail")){
+window.location.href="login.html";
+}
+
+document.getElementById("userEmail").innerText=localStorage.getItem("userEmail");
+
+let balance=parseInt(localStorage.getItem("balance"))||100;
+let vip=parseInt(localStorage.getItem("vip"))||1;
+
+let score=0,timeLeft=10,bet=0;
+let gameRunning=false;
+let timer;
+
+const ball=document.getElementById("ball");
+const area=document.getElementById("gameArea");
+
+function updateUI(){
+document.getElementById("balance").innerText=balance;
+document.getElementById("vip").innerText=vip;
+localStorage.setItem("balance",balance);
+localStorage.setItem("vip",vip);
+}
+
+function moveBall(){
+let x=Math.random()*(area.clientWidth-110);
+let y=Math.random()*(area.clientHeight-110);
+ball.style.left=x+"px";
+ball.style.top=y+"px";
+}
+
+ball.onclick=(e)=>{
+if(!gameRunning) return;
+e.stopPropagation();
+score++;
+document.getElementById("score").innerText=score;
+moveBall();
+};
+
+area.onclick=()=>{
+if(gameRunning) loseGame();
+};
+
+function startGame(){
+if(gameRunning) return;
+
+bet=parseInt(document.getElementById("betAmount").value);
+if(!bet||bet<=0||bet>balance) return alert("Invalid Bet");
+
+document.getElementById("betBtn").disabled=true;
+document.getElementById("gameLoading").style.display="flex";
+
+setTimeout(()=>{
+document.getElementById("gameLoading").style.display="none";
+balance-=bet;
+updateUI();
+
+score=0;
+timeLeft=10;
+gameRunning=true;
+moveBall();
+
+timer=setInterval(()=>{
+timeLeft--;
+document.getElementById("time").innerText=timeLeft;
+if(timeLeft<=0) winGame();
+},1000);
+
+},1500);
+}
+
+function loseGame(){
+clearInterval(timer);
+gameRunning=false;
+document.getElementById("betBtn").disabled=false;
+alert("❌ Lost $" + bet);
+}
+
+function winGame(){
+clearInterval(timer);
+gameRunning=false;
+
+let multiplier=1+(score/7);
+let jackpot= Math.random()<0.1 ? bet*5 : 0;
+let reward=Math.floor(bet*multiplier*vip+jackpot);
+
+balance+=reward;
+
+if(balance>vip*1200){
+vip++;
+alert("💎 VIP LEVEL UP!");
+}
+
+updateUI();
+document.getElementById("betBtn").disabled=false;
+
+alert("🏆 WIN\nScore:"+score+"\nReward:$"+reward);
+}
+
+/* Payment */
+let type="deposit";
+
+function openModal(t){
+type=t;
+document.getElementById("modalTitle").innerText=t==="deposit"?"Deposit":"Withdraw";
+document.getElementById("modal").style.display="flex";
+}
+
+function closeModal(){
+document.getElementById("modal").style.display="none";
+}
+
+function confirmPayment(){
+let amount=parseInt(document.getElementById("paymentAmount").value);
+let bank=document.getElementById("bankSelect").value;
+
+if(!bank) return alert("Please select a bank");
+if(!amount||amount<=0) return alert("Invalid amount");
+
+document.getElementById("spinner").style.display="block";
+
+setTimeout(()=>{
+
+if(type==="deposit"){
+balance+=amount;
+alert("✅ Deposit Success via " + bank);
+}else{
+if(amount>balance){
+alert("Not enough balance");
+document.getElementById("spinner").style.display="none";
+return;
+}
+balance-=amount;
+alert("💸 Withdraw Success to " + bank);
+}
+
+updateUI();
+document.getElementById("spinner").style.display="none";
+closeModal();
+
+},2000);
+}
+
+function goHome(){
+window.location.href="index.html";
+}
+
+updateUI();
+moveBall();
+
+</script>
+
+</body>
+</html>

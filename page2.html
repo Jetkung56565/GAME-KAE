@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apple Theme Login</title>
+
+<style>
+    body{
+    transition:0.8s;
+}
+
+:root{
+    --bg:#000;
+    --card:rgba(255,255,255,0.05);
+    --text:#fff;
+    --input-bg:rgba(255,255,255,0.07);
+    --border:rgba(255,255,255,0.1);
+    --primary:#0a84ff;
+}
+
+body.light{
+    --bg:#f2f2f7;
+    --card:rgba(255,255,255,0.7);
+    --text:#111;
+    --input-bg:rgba(0,0,0,0.05);
+    --border:rgba(0,0,0,0.1);
+    --primary:#0071e3;
+}
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+}
+
+body{
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:var(--bg);
+    color:var(--text);
+    transition:0.4s;
+}
+
+/* Toggle Switch */
+.toggle{
+    position:fixed;
+    top:25px;
+    right:30px;
+}
+
+.toggle input{
+    display:none;
+}
+
+.slider{
+    width:50px;
+    height:26px;
+    background:#888;
+    border-radius:50px;
+    position:relative;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+.slider::before{
+    content:"";
+    position:absolute;
+    width:20px;
+    height:20px;
+    top:3px;
+    left:3px;
+    background:white;
+    border-radius:50%;
+    transition:0.3s;
+}
+
+input:checked + .slider{
+    background:var(--primary);
+}
+
+input:checked + .slider::before{
+    transform:translateX(24px);
+}
+
+/* Card */
+.card{
+    background:var(--card);
+    backdrop-filter:blur(25px);
+    padding:50px 40px;
+    border-radius:28px;
+    width:360px;
+    box-shadow:0 20px 60px rgba(0,0,0,0.3);
+    text-align:center;
+    border:1px solid var(--border);
+    animation:fadeIn 1s ease;
+    transition:0.4s;
+}
+
+@keyframes fadeIn{
+    from{opacity:0; transform:translateY(20px);}
+    to{opacity:1; transform:translateY(0);}
+}
+
+h2{
+    margin-bottom:30px;
+    font-weight:500;
+}
+
+/* Input */
+input[type="email"]{
+    width:100%;
+    padding:14px;
+    margin-bottom:18px;
+    border-radius:14px;
+    border:1px solid var(--border);
+    background:var(--input-bg);
+    color:var(--text);
+    outline:none;
+    transition:0.3s;
+}
+
+input[type="email"]:focus{
+    border:1px solid var(--primary);
+}
+
+/* Button */
+button{
+    width:100%;
+    padding:14px;
+    border:none;
+    border-radius:20px;
+    background:var(--primary);
+    color:white;
+    font-weight:600;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+button:hover{
+    transform:scale(1.03);
+}
+
+/* Toast */
+.toast{
+    position:fixed;
+    top:30px;
+    right:-400px;
+    padding:16px 22px;
+    border-radius:18px;
+    background:var(--card);
+    backdrop-filter:blur(20px);
+    color:var(--text);
+    box-shadow:0 10px 30px rgba(0,0,0,0.3);
+    transition:0.6s cubic-bezier(.68,-0.55,.27,1.55);
+    border-left:4px solid var(--primary);
+}
+
+.toast.show{
+    right:30px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- Toggle -->
+<div class="toggle">
+    <label>
+        <input type="checkbox" id="themeSwitch">
+        <div class="slider"></div>
+    </label>
+</div>
+
+<!-- Card -->
+<div class="card">
+    <h2>Sign in with Email</h2>
+    <input type="email" id="email" placeholder="Enter your email">
+    <button onclick="login()">Continue</button>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+// Theme toggle
+const switchBtn = document.getElementById("themeSwitch");
+
+if(localStorage.getItem("theme") === "light"){
+    document.body.classList.add("light");
+    switchBtn.checked = true;
+}
+
+switchBtn.addEventListener("change", () => {
+    document.body.classList.toggle("light");
+    localStorage.setItem("theme",
+        document.body.classList.contains("light") ? "light" : "dark"
+    );
+});
+
+// Toast
+function showToast(message){
+    const toast = document.getElementById("toast");
+    toast.textContent = message;
+    toast.classList.add("show");
+
+    setTimeout(()=>{
+        toast.classList.remove("show");
+    },3000);
+}
+
+// Login check
+function login(){
+    let email = document.getElementById("email").value;
+    let pattern = /^[^ ]+@[^ ]+\.[a-z]{2,}$/;
+
+    if(email === ""){
+        showToast("Please enter your email.");
+    }
+    else if(!pattern.test(email)){
+        showToast("Invalid email format.");
+    }
+    else{
+        showToast("Successfully signed in!");
+
+        // เก็บสถานะ login + email
+        localStorage.setItem("isLoggedIn","true");
+        localStorage.setItem("userEmail", email);
+
+        // fade out ก่อนเปลี่ยนหน้า
+        document.body.style.opacity = "0";
+
+        setTimeout(()=>{
+            window.location.href = "page3.html";
+        },800);
+    }
+}
+
+
+</script>
+
+</body>
+</html>
